@@ -39,7 +39,7 @@ The match archive lives in `google_storage_bucket.tft_match_data` here; the job 
    ```
    `riot-api-key` must be a **Personal** (or Production) key. Development keys expire after 24 hours, so a daily job using one would start failing the next day.
 
-3. **Seed the default data** (needs `gcloud auth application-default login`): Set 18 reference tables plus the matches archived under `tft/matches/16.19.1/2026-09-28/`.
+3. **Seed the default data** (needs `gcloud auth application-default login`): the reference tables (Sets 18 and 19) plus the matches archived under `tft/matches/16.19.1/2026-09-28/`.
    ```sh
    GOOGLE_CLOUD_PROJECT=<project_id> PYTHONPATH=include python -m db.seed_default_data --limit 20 --skip-embeddings   # quick check
    GOOGLE_CLOUD_PROJECT=<project_id> GEMINI_API_KEY=... PYTHONPATH=include python -m db.seed_default_data              # full: 2,700 matches, one Gemini call each
@@ -102,7 +102,7 @@ Each routing region ingests up to 2000 new matches per run (`ROUTING_MATCH_TARGE
 
 ### Item types
 
-`items.item_type` (artifact, radiant, component, emblem, completed or misc) is read from the api name when the reference data is seeded, and `current_item_stats`, `current_champion_item_stats` and `current_champion_item_pair_stats` expose it. `misc` is boosters, potions, consumables, chests, Masterwork Upgrade and Reforger; `completed` is every other item. The reference tables also carry an `image` path (`16.19.1/img/tft-champion/<file>.png`, relative to `https://ddragon.leagueoflegends.com/cdn/`), because the file names can't be derived from the api names. After pulling the change that added them:
+`items.item_type` (artifact, radiant, component, emblem, completed or misc) is read from the api name when the reference data is seeded, and `current_item_stats`, `current_champion_item_stats` and `current_champion_item_pair_stats` expose it. `misc` is boosters, potions, consumables, chests, Masterwork Upgrade, Reforger and Set 19's encores, prismatic quests, Heavenscale scrolls and Salvager; `completed` is every other item. The reference tables also carry an `image` path (`16.19.1/img/tft-champion/<file>.png`, relative to `https://ddragon.leagueoflegends.com/cdn/`), because the file names can't be derived from the api names. After pulling the change that added them:
 ```sh
 cd infra/gcp && terraform apply                    # adds the image column to champions/traits/items
 PYTHONPATH=include python -m db.seed_reference_data   # fills item_type and image on the existing rows
