@@ -1,7 +1,7 @@
 """The reference seed reads the committed Data Dragon files, so check them directly."""
 
 from db.seed_reference_data import (
-    SET_ID_PREFIX,
+    SETS,
     _load_champions,
     _load_items,
     _load_traits,
@@ -10,20 +10,20 @@ from db.seed_reference_data import (
 
 class TestSetEighteenReferenceData:
     def test_champions(self):
-        champions = _load_champions()
+        champions = _load_champions(18)
 
         assert len(champions) == 74
-        assert all(c["api_name"].startswith(SET_ID_PREFIX) for c in champions)
+        assert all(c["api_name"].startswith(SETS[18]) for c in champions)
         assert "DA_18_KhaZix" in {c["api_name"] for c in champions}
 
     def test_traits(self):
-        traits = _load_traits()
+        traits = _load_traits(18)
 
         assert len(traits) == 36
         assert "DA_18_Brawler" in {t["api_name"] for t in traits}
 
     def test_items(self):
-        items = _load_items()
+        items = _load_items(18)
 
         assert len(items) == 156
         assert {"DA_ArchangelsStaff", "DA_Component_RecurveBow"} <= {
@@ -53,7 +53,7 @@ class TestSetEighteenReferenceData:
     def test_every_item_has_a_type_and_the_counts_match_the_data(self):
         from collections import Counter
 
-        counts = Counter(i["item_type"] for i in _load_items())
+        counts = Counter(i["item_type"] for i in _load_items(18))
 
         assert set(counts) == {
             "artifact",
@@ -70,20 +70,20 @@ class TestSetEighteenReferenceData:
         assert counts["radiant"] >= 30
 
     def test_every_row_has_an_absolute_png_url(self):
-        for rows in (_load_champions(), _load_traits(), _load_items()):
+        for rows in (_load_champions(18), _load_traits(18), _load_items(18)):
             for row in rows:
                 assert row["image"].startswith("https://")
                 assert row["image"].endswith(".png")
 
     def test_items_and_traits_use_versioned_data_dragon_urls(self):
-        for rows, group in ((_load_traits(), "tft-trait"), (_load_items(), "tft-item")):
+        for rows, group in ((_load_traits(18), "tft-trait"), (_load_items(18), "tft-item")):
             for row in rows:
                 assert row["image"].startswith(
                     f"https://ddragon.leagueoflegends.com/cdn/16.19.1/img/{group}/"
                 )
 
     def test_champions_use_the_square_community_dragon_portrait(self):
-        champion = next(c for c in _load_champions() if c["api_name"] == "DA_Gromp18_AP")
+        champion = next(c for c in _load_champions(18) if c["api_name"] == "DA_Gromp18_AP")
 
         assert champion["image"] == (
             "https://raw.communitydragon.org/16.19/game/assets/characters/"
@@ -91,25 +91,59 @@ class TestSetEighteenReferenceData:
         )
 
     def test_every_champion_has_a_community_dragon_portrait(self):
-        for champion in _load_champions():
+        for champion in _load_champions(18):
             assert "raw.communitydragon.org" in champion["image"], champion["api_name"]
 
     def test_trait_images_are_read_from_the_data_not_the_api_name(self):
-        trait = next(t for t in _load_traits() if t["api_name"] == "DA_18_Adaptor")
+        trait = next(t for t in _load_traits(18) if t["api_name"] == "DA_18_Adaptor")
 
         assert trait["image"].endswith("Trait_Icon_18_Adaptor.TFT_Set18.png")
 
     def test_trait_styles_follow_the_breakpoints(self):
-        traits = {t["api_name"]: t["styles"] for t in _load_traits()}
+        traits = {t["api_name"]: t["styles"] for t in _load_traits(18)}
 
         assert traits["DA_18_Adaptor"] == ["bronze", "silver", "gold"]
         assert traits["DA_18_Elderwood"] == ["bronze", "silver", "gold", "gold", "prismatic"]
         assert traits["DA_DravenUniqueTrait18"] == ["unique"]
 
     def test_api_names_are_unique(self):
-        for rows in (_load_champions(), _load_traits(), _load_items()):
+        for rows in (_load_champions(18), _load_traits(18), _load_items(18)):
             names = [r["api_name"] for r in rows]
             assert len(names) == len(set(names))
+
+
+class TestSetNineteenReferenceData:
+    def test_every_entry_of_the_set_is_loaded(self):
+        champions = {c["api_name"] for c in _load_champions(19)}
+        traits = {t["api_name"] for t in _load_traits(19)}
+        items = {i["api_name"] for i in _load_items(19)}
+
+        assert (len(champions), len(traits), len(items)) == (94, 50, 171)
+        assert {"DA_Alistar19", "DA_19_Ahri"} <= champions
+        assert "DA_Arcanist19" in traits
+        assert {"TFT_Emblem_CHANGEME", "TFT_Consumable_ChampionDuplicator_I"} <= items
+
+    def test_item_types(self):
+        from db.seed_reference_data import item_type
+
+        assert item_type("DA_Arcanist19_Emblem") == "emblem"
+        assert item_type("TFT_Emblem_CHANGEME") == "emblem"
+        assert item_type("TFT_Consumable_ChampionDuplicator_I") == "misc"
+        assert item_type("DA_IonicSpark19_SmallADConsumable") == "misc"
+        assert item_type("DA_IonicSpark19_GreaterEncore") == "misc"
+        assert item_type("DA_KDA19_PrismaticQuestItem") == "misc"
+        assert item_type("DA_Heavenscale19_HeavenlyPrayer") == "misc"
+        assert item_type("DA_ScissorSalvager") == "misc"
+        assert item_type("DA_AdaptiveHelm_Radiant") == "radiant"
+        assert item_type("DA_IonicSpark") == "completed"
+        assert item_type("DA_ZZRotPortal") == "completed"
+
+    def test_falls_back_to_data_dragon_without_a_community_dragon_snapshot(self):
+        for champion in _load_champions(19):
+            assert champion["image"].startswith(
+                "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/"
+            )
+        assert all(trait["styles"] == [] for trait in _load_traits(19))
 
 
 class TestMergeReferenceSql:

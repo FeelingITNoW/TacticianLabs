@@ -1,5 +1,5 @@
 """
-Snapshot the CommunityDragon data the seed needs into db/reference_data/cdragon-tft<set>.json.
+Snapshot the CommunityDragon data the seed needs into db/reference_data/set<set>/cdragon.json.
 
 Data Dragon has no square champion icon (its champion art is a wide splash), so champion
 icons come from CommunityDragon's in-game `tileIcon`. CommunityDragon also has each trait's
@@ -7,7 +7,7 @@ style (bronze, silver, ...) per breakpoint, which Data Dragon lacks. The snapsho
 so seeding stays offline and reproducible.
 
 Usage:
-    PYTHONPATH=include python -m db.fetch_cdragon [--set 18] [--patch 16.19]
+    PYTHONPATH=include python -m db.fetch_cdragon [--set 19] [--patch 16.23]
 """
 
 import argparse
@@ -20,7 +20,7 @@ BASE = "https://raw.communitydragon.org"
 
 
 def snapshot_path(tft_set: int) -> Path:
-    return REFERENCE_DIR / f"cdragon-tft{tft_set}.json"
+    return REFERENCE_DIR / f"set{tft_set}" / "cdragon.json"
 
 
 def icon_url(patch: str, asset: str) -> str:
@@ -30,7 +30,9 @@ def icon_url(patch: str, asset: str) -> str:
 
 def build_snapshot(raw: dict, tft_set: int, patch: str) -> dict:
     mutator = f"TFTSet{tft_set}"
-    tft = next(s for s in raw["setData"] if s["mutator"] == mutator)
+    tft = next((s for s in raw["setData"] if s["mutator"] == mutator), None)
+    if tft is None:
+        raise SystemExit(f"CommunityDragon patch {patch} has no {mutator} yet")
     return {
         "patch": patch,
         "set": tft_set,
@@ -47,8 +49,8 @@ def build_snapshot(raw: dict, tft_set: int, patch: str) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--set", type=int, default=18, dest="tft_set")
-    parser.add_argument("--patch", default="16.19", help="CommunityDragon patch directory")
+    parser.add_argument("--set", type=int, default=19, dest="tft_set")
+    parser.add_argument("--patch", default="16.23", help="CommunityDragon patch directory")
     args = parser.parse_args()
     request = Request(
         f"{BASE}/{args.patch}/cdragon/tft/en_us.json", headers={"User-Agent": "tactician-labs"}
