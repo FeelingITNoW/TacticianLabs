@@ -13,7 +13,7 @@ class TestSetEighteenReferenceData:
         champions = _load_champions(18)
 
         assert len(champions) == 74
-        assert all(c["api_name"].startswith(SETS[18]) for c in champions)
+        assert all(c["api_name"].startswith(SETS[18].prefixes) for c in champions)
         assert "DA_18_KhaZix" in {c["api_name"] for c in champions}
 
     def test_traits(self):
