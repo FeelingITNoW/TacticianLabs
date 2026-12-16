@@ -7,8 +7,9 @@ existing ones, and never deletes, so names still resolve for older patches' stat
 It then refreshes the names, costs and item counts stored on the match tables
 (db.reference_names).
 Source: one folder per set in db/reference_data/ (set18 is Data Dragon 16.19.1, set19 is
-16.23.1) holding the Data Dragon tft-*.json files and, once CommunityDragon has published
-the set, cdragon.json (from db.fetch_cdragon) for champion icons and trait styles. Older
+16.24.1) holding the Data Dragon tft-*.json files and, once CommunityDragon has published
+the set, cdragon.json (from db.fetch_cdragon) for trait styles, and for champion icons where
+Data Dragon has none (it has had a square `image.icon` since Set 19). Older
 sets stay, since Data Dragon drops them and their matches still need names.
 
 Usage:
@@ -17,6 +18,7 @@ Usage:
 
 import json
 from pathlib import Path
+from typing import NamedTuple
 
 from dotenv import load_dotenv
 from google.cloud import bigquery
@@ -31,12 +33,22 @@ DDRAGON_CDN = "https://ddragon.leagueoflegends.com/cdn/"
 # CommunityDragon's trait `style` codes, in game order of strength
 TRAIT_STYLES = {1: "bronze", 3: "silver", 4: "unique", 5: "gold", 6: "prismatic"}
 
-# Each set's api-name prefixes, oldest first so the newest set wins a repeated api name.
-# Since set 18 they start with "DA_" (e.g. DA_18_KhaZix, DA_Alistar19, DA_ArchangelsStaff);
+
+
+class SetSource(NamedTuple):
+    prefixes: tuple[str, ...]
+    # The Data Dragon release the set's files came from, which is the CDN path its images
+    # are under. The files' own `version` can't be used: from Set 19.1 it is the TFT patch
+    # number ("19.1.0"), which isn't a CDN path.
+    release: str
+
+
+# Each set's source, oldest first so the newest set wins a repeated api name.
+# Since set 18 api names start with "DA_" (e.g. DA_18_KhaZix, DA_Alistar19, DA_ArchangelsStaff);
 # set 19 also has a couple of "TFT_" emblems and consumables.
 SETS = {
-    18: ("DA_",),
-    19: ("DA_", "TFT_Emblem_", "TFT_Consumable_"),
+    18: SetSource(("DA_",), "16.19.1"),
+    19: SetSource(("DA_", "TFT_Emblem_", "TFT_Consumable_"), "16.24.1"),
 }
 
 
@@ -45,26 +57,34 @@ def set_dir(tft_set: int) -> Path:
 
 
 def _entries(tft_set: int, filename: str) -> list[dict]:
-    """The set's entries from a Data Dragon file, each with its versioned `image` path."""
+    """The set's entries from a Data Dragon file. `image` is the full icon's URL (None when
+    the file has none) and `icon`, for champions, the square icon's (None before Set 19)."""
+    source = SETS[tft_set]
     with open(set_dir(tft_set) / filename) as f:
         data = json.load(f)
     return sorted(
         (
-            {**v, "image": _image_path(data["version"], v)}
+            {
+                **v,
+                "image": _image_path(source.release, v["image"], "full"),
+                "icon": _image_path(source.release, v["image"], "icon"),
+            }
             for v in data["data"].values()
-            if v["id"].startswith(SETS[tft_set])
+            if v["id"].startswith(source.prefixes)
             and v["name"]  # skip entries with empty display names
         ),
         key=lambda v: v["id"],
     )
 
 
-def _image_path(version: str, entry: dict) -> str:
-    """The icon's full Data Dragon URL. The file name can't be read from the api name
-    (champions are e.g. TFT18_Xayah_splash_centered_8 and traits Trait_Icon_18_Adaptor), and
-    the version is kept so old rows keep a working URL."""
-    image = entry["image"]
-    return f"{DDRAGON_CDN}{version}/img/{image['group']}/{image['full']}"
+def _image_path(release: str, image: dict, field: str) -> str | None:
+    """The image's full Data Dragon URL, or None when the entry has no such file (Data Dragon
+    leaves `full` empty when an image is unavailable). The file name can't be read from the
+    api name (champions were e.g. TFT18_Xayah_splash_centered_8 and traits
+    Trait_Icon_18_Adaptor), and the release is kept so old rows keep a working URL."""
+    if not image.get(field):
+        return None
+    return f"{DDRAGON_CDN}{release}/img/{image['group']}/{image[field]}"
 
 
 def _cdragon(tft_set: int) -> dict:
@@ -81,15 +101,16 @@ def trait_styles(codes: list[int | None]) -> list[str]:
 
 
 def _load_champions(tft_set: int) -> list[dict]:
-    # Data Dragon's champion art is a wide splash that crops badly; CommunityDragon has the
-    # in-game square portrait. A unit missing from its snapshot keeps the splash.
+    # Data Dragon's champion art is a wide splash that crops badly. From Set 19 it also has a
+    # square icon; for Set 18 CommunityDragon has the in-game square portrait. A unit with
+    # neither keeps the splash.
     icons = _cdragon(tft_set)["champions"]
     return [
         {
             "api_name": v["id"],
             "name": v["name"],
             "cost": v.get("cost"),
-            "image": icons.get(v["id"], v["image"]),
+            "image": v["icon"] or icons.get(v["id"]) or v["image"],
         }
         for v in _entries(tft_set, "tft-champion.json")
     ]
@@ -109,7 +130,8 @@ def _load_traits(tft_set: int) -> list[dict]:
 
 
 # Items that are not gear: stat boosters, potions, consumables, chests, the two upgrade
-# items and set 19's encores, quests, scrolls and salvager. Everything else that has no other category is a standard completed item.
+# items and set 19's encores, quests, scrolls and salvager. Everything else that has no other
+# category is a standard completed item.
 MISC_MARKERS = (
     "Booster",
     "Potion",

@@ -1,9 +1,10 @@
 """
 Snapshot the CommunityDragon data the seed needs into db/reference_data/set<set>/cdragon.json.
 
-Data Dragon has no square champion icon (its champion art is a wide splash), so champion
-icons come from CommunityDragon's in-game `tileIcon`. CommunityDragon also has each trait's
-style (bronze, silver, ...) per breakpoint, which Data Dragon lacks. The snapshot is committed
+Data Dragon has each trait's style (bronze, silver, ...) per breakpoint nowhere, so it comes
+from CommunityDragon. Champion icons do too, for sets whose Data Dragon files have no square
+`image.icon` (Set 18: its champion art is a wide splash, so we use CommunityDragon's in-game
+`tileIcon`). The snapshot is committed
 so seeding stays offline and reproducible.
 
 Usage:

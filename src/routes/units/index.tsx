@@ -15,7 +15,7 @@ const SORTS = ['unit', 'cost', 'placement', 'top4', 'win', 'games', 'frequency']
 const defaults = { minGames: 100, sort: 'placement', dir: 'asc' } as const
 
 const searchSchema = z.object({
-  cost: z.number().int().min(1).max(5).optional().catch(undefined),
+  cost: z.number().int().min(1).max(9).optional().catch(undefined),
   // Hides the one-off skins and unreleased units that only have a handful of boards
   minGames: z.number().int().min(0).default(defaults.minGames).catch(defaults.minGames),
   sort: z.enum(SORTS).default(defaults.sort).catch(defaults.sort),
@@ -68,13 +68,15 @@ const columns: Column<UnitRow>[] = [
   },
 ]
 
-const COSTS = ['all', '1', '2', '3', '4', '5'] as const
 const MIN_GAMES = [0, 100, 1000, 10000]
 
 function UnitsPage() {
   const units = Route.useLoaderData()
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
+
+  // The costs the set has, so a new set's 6 or 7 costs show up without a code change
+  const costs = useMemo(() => [...new Set(units.map((u) => u.cost))].filter((c) => c > 0).sort((a, b) => a - b), [units])
 
   const rows = useMemo(
     () => units.filter((u) => u.games >= search.minGames && (search.cost === undefined || u.cost === search.cost)),
@@ -90,8 +92,8 @@ function UnitsPage() {
         <div className="flex flex-wrap gap-4">
           <FilterSelect
             label="Cost"
-            value={search.cost === undefined ? 'all' : (String(search.cost) as (typeof COSTS)[number])}
-            options={COSTS.map((c) => ({ value: c, label: c === 'all' ? 'All' : `${c}-cost` }))}
+            value={search.cost === undefined ? 'all' : String(search.cost)}
+            options={[{ value: 'all', label: 'All' }, ...costs.map((c) => ({ value: String(c), label: `${c}-cost` }))]}
             onChange={(c) =>
               navigate({ search: (prev) => ({ ...prev, cost: c === 'all' ? undefined : Number(c) }), replace: true })
             }

@@ -118,7 +118,7 @@ class TestSetNineteenReferenceData:
         traits = {t["api_name"] for t in _load_traits(19)}
         items = {i["api_name"] for i in _load_items(19)}
 
-        assert (len(champions), len(traits), len(items)) == (94, 50, 171)
+        assert (len(champions), len(traits), len(items)) == (94, 50, 170)
         assert {"DA_Alistar19", "DA_19_Ahri"} <= champions
         assert "DA_Arcanist19" in traits
         assert {"TFT_Emblem_CHANGEME", "TFT_Consumable_ChampionDuplicator_I"} <= items
@@ -135,15 +135,45 @@ class TestSetNineteenReferenceData:
         assert item_type("DA_Heavenscale19_HeavenlyPrayer") == "misc"
         assert item_type("DA_ScissorSalvager") == "misc"
         assert item_type("DA_AdaptiveHelm_Radiant") == "radiant"
+        assert item_type("DA_CrownguardRadiant") == "radiant"
         assert item_type("DA_IonicSpark") == "completed"
         assert item_type("DA_ZZRotPortal") == "completed"
 
-    def test_falls_back_to_data_dragon_without_a_community_dragon_snapshot(self):
-        for champion in _load_champions(19):
-            assert champion["image"].startswith(
-                "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/"
-            )
+    def test_champions_use_the_square_data_dragon_icon(self):
+        champion = next(c for c in _load_champions(19) if c["api_name"] == "DA_19_Ahri")
+
+        assert champion["image"] == (
+            "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_19_Ahri.png"
+        )
+        assert all(
+            c["image"].startswith("https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/")
+            and not c["image"].endswith("_Splash.png")
+            for c in _load_champions(19)
+        )
+
+    def test_traits_have_no_styles_without_a_community_dragon_snapshot(self):
         assert all(trait["styles"] == [] for trait in _load_traits(19))
+
+    def test_images_use_the_release_not_the_files_version(self, tmp_path, monkeypatch):
+        import json
+
+        from db import seed_reference_data as seed
+
+        data = {
+            "version": "19.1.0",
+            "data": {
+                "DA_X": {"id": "DA_X", "name": "X", "image": {"full": "DA_X.png", "group": "tft-item"}},
+                "DA_Y": {"id": "DA_Y", "name": "Y", "image": {"full": "", "group": "tft-item"}},
+            },
+        }
+        (tmp_path / "set19").mkdir()
+        (tmp_path / "set19" / "tft-item.json").write_text(json.dumps(data))
+        monkeypatch.setattr(seed, "REFERENCE_DIR", tmp_path)
+
+        items = {i["api_name"]: i["image"] for i in seed._load_items(19)}
+
+        assert items["DA_X"] == "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_X.png"
+        assert items["DA_Y"] is None
 
 
 class TestMergeReferenceSql:

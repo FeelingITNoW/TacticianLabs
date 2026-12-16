@@ -12,6 +12,7 @@ const COST_RING: Record<number, string> = {
   3: 'ring-sky-500',
   4: 'ring-fuchsia-500',
   5: 'ring-amber-400',
+  7: 'ring-rose-500',
 }
 
 // Hexagon colour by trait style, as in the game; traits with no known style stay neutral
