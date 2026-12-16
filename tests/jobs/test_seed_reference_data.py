@@ -212,5 +212,6 @@ class TestSeedReferenceData:
             "test-project.tft.traits",
             "test-project.tft.items",
         ]
+        assert "ARRAY_LENGTH(t.styles) = 0" in sqls[-2]
         assert "UPDATE `test-project.tft.participant_units`" in sqls[-1]
         assert "UPDATE `test-project.tft.unit_items`" in sqls[-1]

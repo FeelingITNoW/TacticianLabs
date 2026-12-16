@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { TraitStyle } from '@/data/types'
 import { iconUrl } from '@/lib/ddragon'
+import { traitStyleLabel } from '@/lib/trait-style'
 import { cn } from '@/lib/utils'
 
 export type IconKind = 'champion' | 'item' | 'trait'
@@ -23,6 +24,14 @@ const TRAIT_HEX: Record<TraitStyle, string> = {
   prismatic: 'bg-gradient-to-br from-fuchsia-300 via-sky-300 to-emerald-300',
   unique: 'bg-gradient-to-b from-violet-500 to-violet-800',
 }
+// The darker rim around the hexagon, like the in-game tier icon
+const TRAIT_RIM: Record<TraitStyle, string> = {
+  bronze: 'bg-amber-950',
+  silver: 'bg-zinc-600',
+  gold: 'bg-amber-700',
+  prismatic: 'bg-fuchsia-700',
+  unique: 'bg-violet-950',
+}
 const HEXAGON = 'polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%)'
 // The glyph is white; on the light styles it goes dark
 const DARK_GLYPH = new Set<TraitStyle>(['gold', 'prismatic', 'silver'])
@@ -39,6 +48,39 @@ interface GameIconProps {
   className?: string
 }
 
+/** The hexagon that shows a trait's tier: its colour is the tier, the children (a glyph) sit inside */
+export function TierHexagon({
+  style,
+  size,
+  title,
+  className,
+  children,
+}: {
+  style: TraitStyle | null | undefined
+  size: number
+  title?: string
+  className?: string
+  children?: React.ReactNode
+}) {
+  return (
+    <span
+      title={title}
+      style={{ width: size, height: size, clipPath: HEXAGON }}
+      className={cn('inline-flex shrink-0 p-[5%]', style ? TRAIT_RIM[style] : 'bg-zinc-800', className)}
+    >
+      <span
+        style={{ clipPath: HEXAGON }}
+        className={cn(
+          'flex h-full w-full items-center justify-center p-[16%] text-[10px] font-semibold text-zinc-300',
+          style ? TRAIT_HEX[style] : 'bg-zinc-700',
+        )}
+      >
+        {children}
+      </span>
+    </span>
+  )
+}
+
 function initials(name: string): string {
   return name
     .split(/[\s']+/)
@@ -51,42 +93,45 @@ function initials(name: string): string {
 export function GameIcon({ kind, image, name, cost, style: traitStyle, size = 36, className }: GameIconProps) {
   const [failed, setFailed] = useState(false)
   const src = failed ? null : iconUrl(image)
-  const box = {
-    width: size,
-    height: size,
-    ...(kind === 'trait' && { clipPath: HEXAGON }),
+  const content = src ? (
+    <img
+      src={src}
+      alt={name}
+      loading="lazy"
+      decoding="async"
+      onError={() => setFailed(true)}
+      className={cn(
+        'h-full w-full',
+        kind === 'champion' ? 'object-cover' : 'object-contain',
+        kind === 'trait' && traitStyle && DARK_GLYPH.has(traitStyle) && 'invert',
+      )}
+    />
+  ) : (
+    <span aria-label={name}>{initials(name)}</span>
+  )
+
+  if (kind === 'trait') {
+    const label = traitStyleLabel(traitStyle)
+    return (
+      <TierHexagon style={traitStyle} size={size} title={label ? `${name} · ${label}` : name} className={className}>
+        {content}
+      </TierHexagon>
+    )
   }
 
   return (
     <span
       title={name}
-      style={box}
+      style={{ width: size, height: size }}
       className={cn(
         'relative inline-flex shrink-0 items-center justify-center overflow-hidden bg-zinc-800 text-[10px] font-semibold text-zinc-300',
         kind === 'champion' && 'rounded-md ring-2',
         kind === 'champion' && (COST_RING[cost ?? 0] ?? 'ring-zinc-600'),
         kind === 'item' && 'rounded-md',
-        kind === 'trait' && 'p-[18%]',
-        kind === 'trait' && (traitStyle ? TRAIT_HEX[traitStyle] : 'bg-zinc-700'),
         className,
       )}
     >
-      {src ? (
-        <img
-          src={src}
-          alt={name}
-          loading="lazy"
-          decoding="async"
-          onError={() => setFailed(true)}
-          className={cn(
-            'h-full w-full',
-            kind === 'champion' ? 'object-cover' : 'object-contain',
-            kind === 'trait' && traitStyle && DARK_GLYPH.has(traitStyle) && 'invert',
-          )}
-        />
-      ) : (
-        <span aria-label={name}>{initials(name)}</span>
-      )}
+      {content}
     </span>
   )
 }

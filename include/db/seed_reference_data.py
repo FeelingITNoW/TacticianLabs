@@ -25,6 +25,7 @@ from google.cloud import bigquery
 
 from db.bq import column_names, make_client, run_query, staged, table_ref
 from db.reference_names import backfill_names
+from db.trait_styles import fill_trait_styles
 
 REFERENCE_DIR = Path(__file__).parent / "reference_data"
 
@@ -200,6 +201,8 @@ def seed_reference_data(client: bigquery.Client) -> None:
         print(f"Seeding {len(rows)} {table} from sets {', '.join(map(str, SETS))}...")
         with staged(client, {table: rows}) as staging:
             run_query(client, merge_reference_sql(client, table, staging[table]))
+    print("Filling trait styles from match data where CommunityDragon has none...")
+    fill_trait_styles(client)
     print("Refreshing champion/item names and board summaries on the match tables...")
     backfill_names(client)
 

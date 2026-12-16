@@ -6,6 +6,7 @@ import type { Entity } from '@/data/types'
 import { FilterSelect } from '@/components/filter-select'
 import { GameIcon } from '@/components/game-icon'
 import { PageHeader } from '@/components/page-states'
+import { selectedTier, tierOptions } from '@/lib/trait-style'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
@@ -146,8 +147,8 @@ function ExplorerPage() {
                   </Chip>
                   <FilterSelect
                     label="Tier"
-                    value={String(t.minTier ?? 1)}
-                    options={[1, 2, 3, 4, 5, 6].map((n) => ({ value: String(n), label: `${n}+` }))}
+                    value={selectedTier(tierOptions(ref?.styles ?? []), t.minTier ?? 1)}
+                    options={tierOptions(ref?.styles ?? [])}
                     onChange={(tier) =>
                       set({ traits: query.traits.map((x, i) => (i === index ? { ...x, minTier: Number(tier) } : x)) })
                     }

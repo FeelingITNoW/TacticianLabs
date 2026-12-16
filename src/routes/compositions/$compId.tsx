@@ -2,11 +2,12 @@ import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { getCompFn } from '@/data/compositions.functions'
 import type { CompTrait, CompUnit } from '@/data/types'
 import { DataTable, type Column } from '@/components/data-table'
-import { GameIcon } from '@/components/game-icon'
+import { GameIcon, TierHexagon } from '@/components/game-icon'
 import { NotFoundState, PageHeader } from '@/components/page-states'
 import { Placement } from '@/components/stat-cells'
 import { categoryLabel } from '@/lib/comps'
 import { compact, pct } from '@/lib/format'
+import { traitStyleLabel } from '@/lib/trait-style'
 import { useState } from 'react'
 
 export const Route = createFileRoute('/compositions/$compId')({
@@ -61,7 +62,23 @@ const traitColumns: Column<CompTrait>[] = [
     ),
   },
   { id: 'frequency', header: 'In comp', align: 'right', sortValue: (t) => t.frequency, cell: (t) => pct(t.frequency, 0) },
-  { id: 'tier', header: 'Avg tier', align: 'right', sortValue: (t) => t.avgTier, cell: (t) => t.avgTier.toFixed(1) },
+  {
+    id: 'tier',
+    header: 'Tier',
+    align: 'right',
+    sortValue: (t) => t.avgTier,
+    cell: (t) => {
+      const label = traitStyleLabel(t.style)
+      return label ? (
+        <span className="inline-flex items-center justify-end gap-2">
+          <TierHexagon style={t.style} size={16} />
+          {label}
+        </span>
+      ) : (
+        '—'
+      )
+    },
+  },
 ]
 
 function CompositionPage() {
