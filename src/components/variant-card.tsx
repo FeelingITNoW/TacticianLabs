@@ -58,7 +58,7 @@ export function VariantCard({ variant }: { variant: VariantRow }) {
             {traits.map((trait) => (
               <span key={trait.apiName} className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <GameIcon kind="trait" image={trait.image} name={trait.name} style={trait.style} size={22} />
-                {trait.name} {Math.round(trait.avgTier)}
+                {trait.name}
               </span>
             ))}
           </div>

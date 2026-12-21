@@ -2,7 +2,7 @@ const CDN = 'https://ddragon.leagueoflegends.com/cdn/'
 
 /**
  * Icon URL for a reference row's `image`: absolute since the seed writes full URLs (Data Dragon
- * for items and traits, CommunityDragon for champions). A relative path from before that
+ * for items, traits and Set 19 champions; CommunityDragon for Set 18 champions). A relative path from before that
  * ("16.19.1/img/tft-item/<file>.png") still resolves against the Data Dragon CDN.
  */
 export function iconUrl(image: string | null | undefined): string | null {

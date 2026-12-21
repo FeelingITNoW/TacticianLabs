@@ -1,4 +1,4 @@
-"""Seed BigQuery with the default dataset: Set 18 reference data plus the matches
+"""Seed BigQuery with the default dataset: the reference data plus the Set 18 matches
 archived under tft/matches/16.19.1/2026-09-28/ in GCS.
 
 Safe to re-run; it also works as "reset to the known default data".

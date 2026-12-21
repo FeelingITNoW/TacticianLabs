@@ -80,7 +80,7 @@ Run Python commands from the repo root with `PYTHONPATH=include`.
 ### Data
 
 ```sh
-# Seed Set 18 reference data, then load the archived matches (idempotent; doubles as a reset)
+# Seed the reference data, then load the archived matches (idempotent; doubles as a reset)
 PYTHONPATH=include python -m db.seed_default_data [--skip-embeddings] [--limit N]
 
 # Only champions / traits / items, from include/db/reference_data/
